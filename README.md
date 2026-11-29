@@ -2,7 +2,12 @@
 
 Sakura Tea is a Jellyfin 12 visual-customisation plugin focused on a cinematic anime-first home screen with Sakura styling.
 
-> **Status:** `0.1.19.0` alpha for Jellyfin 12 (plugin version `0.1.19.0`).
+> **Status:** `0.1.19.1` alpha for Jellyfin 12 (plugin version `0.1.19.1`).
+
+Push a project version newer than the versions in `manifest.json` to `main` to
+publish an update. Keep the project version and `meta.json` version aligned. The
+release workflow uploads the ZIP before committing its URL and checksum to the
+manifest; do not add a manifest entry for an unpublished package.
 
 ## Features
 

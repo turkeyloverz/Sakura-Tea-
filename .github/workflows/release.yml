@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: sakura-tea-release
+  cancel-in-progress: false
+
 env:
   JELLYFIN_VERSION: "12.0.0"
   TARGET_ABI: "12.0.0.0"
@@ -21,21 +25,14 @@ jobs:
       tag: ${{ steps.version.outputs.tag }}
       release: ${{ steps.version.outputs.release }}
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Parse release version
         id: version
         shell: bash
-        run: |
-          MSG=$(jq -r '.head_commit.message' "$GITHUB_EVENT_PATH" | head -n1)
-          if [[ "$MSG" =~ \(v([0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?)\) ]]; then
-            TAG="${BASH_REMATCH[1]}"
-            VERSION="$TAG"
-            if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then VERSION="$VERSION.0"; fi
-            echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-            echo "release=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "release=false" >> "$GITHUB_OUTPUT"
-          fi
+        run: node .github/scripts/release-version.cjs
 
   release:
     needs: parse
@@ -93,17 +90,11 @@ jobs:
           mkdir -p "$DIST_DIR"
 
           jq -n \
+            --slurpfile metadata meta.json \
             --arg version "$VERSION" \
             --arg timestamp "$TIMESTAMP" \
             --arg targetAbi "$TARGET_ABI" \
-            '{
-              category: "General",
-              changelog: "Home light-mode wallpaper applied directly to the Home page with a lighter overlay; plain dark mode and the bundled transparent flower logo are preserved.",
-              description: "A Sakura-inspired cinematic Jellyfin Web experience.",
-              guid: "3bf6515b-c10a-4307-a3e8-942eaffe900d",
-              name: "Sakura Tea",
-              overview: "Anime-first hero, Sakura visuals, petals and a refined Jellyfin home experience.",
-              owner: "turkeyloverz",
+            '$metadata[0] + {
               targetAbi: $targetAbi,
               timestamp: $timestamp,
               version: $version,
@@ -130,6 +121,7 @@ jobs:
         run: |
           VERSION="${{ needs.parse.outputs.version }}"
           jq \
+            --slurpfile metadata meta.json \
             --arg version "$VERSION" \
             --arg sourceUrl "${{ steps.package.outputs.source_url }}" \
             --arg checksum "${{ steps.package.outputs.checksum }}" \
@@ -138,7 +130,7 @@ jobs:
             '.[0].versions = (
               [{
                 version: $version,
-                changelog: "Home light-mode wallpaper applied directly to the Home page with a lighter overlay; plain dark mode and the bundled transparent flower logo are preserved.",
+                changelog: $metadata[0].changelog,
                 targetAbi: $targetAbi,
                 sourceUrl: $sourceUrl,
                 checksum: $checksum,
@@ -147,18 +139,6 @@ jobs:
               }] + (.[0].versions | map(select(.version != $version)))
             )' manifest.json > manifest.json.tmp
           mv manifest.json.tmp manifest.json
-
-      - name: Commit manifest
-        shell: bash
-        run: |
-          VERSION="${{ needs.parse.outputs.version }}"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add manifest.json
-          if ! git diff --staged --quiet; then
-            git commit -m "chore: publish manifest for $VERSION"
-            git push origin HEAD:main
-          fi
 
       - name: Tag release
         shell: bash
@@ -177,12 +157,22 @@ jobs:
           body: |
             Sakura Tea ${{ needs.parse.outputs.tag }} for Jellyfin 12.
 
-            - Use the selected sakura wallpaper directly on Home with a lighter overlay; dark mode stays plain.
-            - Keep the plugin version at 0.1.19.0. Reinstall this corrected package if that version is already installed.
-            - Use the cleaned pink-and-gold flower logo in the header, builder preview, and builder title.
-            - Bundle the transparent PNG inside the plugin and serve it through Jellyfin; no external logo host is needed.
-            - Preserve independent logo size and position controls and support Jellyfin installations under a URL subpath.
+            - Exclude the Not Safe library from Continue Watching while preserving playback progress.
+            - Fix hidden header keyboard focus and restore title text when a hero logo fails.
+            - Fix frontend tests on Windows.
 
             Requires File Transformation for frontend injection.
           files: dist/${{ steps.package.outputs.zip_name }}
           fail_on_unmatched_files: true
+
+      - name: Commit manifest
+        shell: bash
+        run: |
+          VERSION="${{ needs.parse.outputs.version }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: publish manifest for $VERSION"
+            git push origin HEAD:main
+          fi
