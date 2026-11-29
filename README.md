@@ -15,6 +15,14 @@ Sakura Tea is a Jellyfin 12 visual-customisation plugin focused on a cinematic a
 - UI builder with live preview, searchable controls, and keyboard reordering
 - Clean enable/disable configuration
 - Jellyfin SPA-safe runtime foundation
+- Exclude the library named `Not Safe` from Continue Watching (server resume API).
+
+The Continue Watching exclusion matches the library name without regard to case
+or surrounding spaces. It applies to all users and clients using Jellyfin's resume
+API after installing the plugin and restarting the server. Library access and saved
+playback progress are preserved. Other shelves, including Next Up, are unchanged.
+Resume lists are filtered before pagination; this requires loading the full authorized
+resume list for each request rather than only the requested page.
 
 ## Target
 

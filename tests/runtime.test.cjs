@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('src/Jellyfin.Plugin.SakuraTea/Inject/Build/sakura-tea-runtime.js', 'utf8');
+const source = fs.readFileSync('src/Jellyfin.Plugin.SakuraTea/Inject/Build/sakura-tea-runtime.js', 'utf8').replace(/\r\n/g, '\n');
 
 function runtime() {
     const timers = new Map();
@@ -10,6 +10,7 @@ function runtime() {
     const host = { offsetParent: {}, isConnected: true };
     const document = {
         hidden: false,
+        createElement: () => ({}),
         documentElement: { classList: { add() {}, toggle() {} } },
         querySelectorAll: () => [host]
     };
@@ -19,11 +20,14 @@ function runtime() {
         setInterval(fn) { timers.set(++nextTimer, fn); return nextTimer; },
         clearInterval(id) { timers.delete(id); }
     };
-    const context = vm.createContext({ window, document, URLSearchParams, console });
+    const images = [];
+    const context = vm.createContext({ window, document, URLSearchParams, console,
+        Image: class { constructor() { images.push(this); } }, requestAnimationFrame: fn => fn() });
     const initialization = source.lastIndexOf('    setHomeClass();\n    scheduleReconcile();');
+    assert.notEqual(initialization, -1, 'Runtime initialization marker must exist');
     vm.runInContext(source.slice(0, initialization) +
-        'window.test = { STATE, isHomeRoute, reconcile, scheduleReconcile, startRotation, stopRotation, applyHeroSettings, applyEffectSettings, refreshSettings, loadConfig }; })();', context);
-    return { window, document, host, timers, api: window.test };
+        'window.test = { STATE, isHomeRoute, reconcile, scheduleReconcile, startRotation, stopRotation, applyHeroSettings, applyEffectSettings, refreshSettings, loadConfig, renderItem }; })();', context);
+    return { window, document, host, timers, images, api: window.test };
 }
 
 test('SPA detail and non-home tabs do not inherit the root home route', () => {
@@ -135,4 +139,33 @@ test('viewers load visual settings without the admin configuration API', async (
         return {HeroEnabled:false};
     }};
     assert.equal((await api.loadConfig()).HeroEnabled,false);
+});
+
+test('failed hero logos restore the title and stale failures cannot change the next slide', () => {
+    const {window, api, images} = runtime();
+    const nodes = new Map();
+    for (const name of ['Backdrop', 'Logo', 'Title', 'Meta', 'Description', 'ButtonPrimary', 'ButtonSecondary']) {
+        nodes.set('.sakuraTeaHero' + name, {
+            dataset: {}, classList: {add() {}}, replaceChildren() {}, appendChild() {}
+        });
+    }
+    const hero = {dataset: {}, querySelector: selector => nodes.get(selector)};
+    api.STATE.hero = hero;
+    window.ApiClient = {getImageUrl: (id, options) => id + '/' + options.type};
+    const item = id => ({Id:id, Name:id, Type:'Series', ImageTags:{Logo:'logo'}, BackdropImageTags:['backdrop']});
+    api.renderItem(item('First'));
+    images[0].onload();
+    const logo = nodes.get('.sakuraTeaHeroLogo'), title = nodes.get('.sakuraTeaHeroTitle');
+    assert.equal(title.hidden, true);
+    const staleError = logo.onerror;
+    logo.onerror();
+    assert.equal(logo.hidden, true);
+    assert.equal(title.hidden, false);
+    assert.equal(title.textContent, 'First');
+    api.renderItem(item('Second'));
+    images[1].onload();
+    staleError();
+    assert.equal(title.hidden, true);
+    assert.equal(logo.hidden, false);
+    assert.equal(title.textContent, 'Second');
 });

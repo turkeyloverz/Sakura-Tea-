@@ -14,11 +14,23 @@
         anchors: new Map(),
         layoutFrame: 0,
         layoutItems: [],
-        brandRequest: 0
+        brandRequest: 0,
+        nativeTabStops: new Map()
     };
 
     function getNativeHeader() {
         return document.querySelector('header.MuiAppBar-root') || document.querySelector('.skinHeader');
+    }
+
+    function suppressNativeTabStops() {
+        // Keep native click handlers usable by proxies without invisible Tab stops.
+        document.querySelectorAll('.skinHeader, header.MuiAppBar-root').forEach(header => {
+            const controls = [header, ...header.querySelectorAll('a[href], button, input, select, textarea, [tabindex], [contenteditable]')];
+            controls.forEach(control => {
+                if (!STATE.nativeTabStops.has(control)) STATE.nativeTabStops.set(control, control.getAttribute('tabindex'));
+                control.setAttribute('tabindex', '-1');
+            });
+        });
     }
 
     function sourceLabel(source) {
@@ -601,6 +613,7 @@
         STATE.root = create(STATE.config);
         if (STATE.root) {
             document.body.appendChild(STATE.root);
+            suppressNativeTabStops();
             scheduleLayout();
         }
         return STATE.root;
@@ -621,6 +634,7 @@
             return;
         }
         updateContentTop();
+        suppressNativeTabStops();
 
         if (STATE.sourceBindings.some((record) => !record.source.isConnected)) {
             mount(STATE.config);
@@ -647,6 +661,11 @@
     }
 
     function unmount() {
+        STATE.nativeTabStops.forEach((value, control) => {
+            if (value === null) control.removeAttribute('tabindex');
+            else control.setAttribute('tabindex', value);
+        });
+        STATE.nativeTabStops.clear();
         document.querySelectorAll('.sakuraTeaAppearance[data-native="true"]').forEach(node => node.remove());
         STATE.brandRequest += 1;
         cancelAnimationFrame(STATE.layoutFrame); STATE.layoutFrame = 0;

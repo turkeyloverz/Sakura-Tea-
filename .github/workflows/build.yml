@@ -28,6 +28,7 @@ jobs:
           Path("/tmp/sakura-config.js").write_text("\n".join(scripts), encoding="utf-8")
           PY
           node --check /tmp/sakura-config.js
+          node --test tests/*.test.cjs
 
       - uses: actions/setup-dotnet@v4
         with:

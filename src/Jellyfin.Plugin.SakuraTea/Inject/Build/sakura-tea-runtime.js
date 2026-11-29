@@ -329,6 +329,14 @@
         const nextBackdrop = imageUrl(item, 'Backdrop', 1920);
         const nextLogo = imageUrl(item, 'Logo', 900);
 
+        // Keep the title available if the advertised logo is missing or fails to load.
+        logo.onerror = () => {
+            if (STATE.hero !== hero || renderGeneration !== STATE.renderGeneration) return;
+            logo.hidden = true;
+            title.hidden = false;
+            title.textContent = item.Name || '';
+        };
+
         const preloader = new Image();
         preloader.onload = () => {
             if (STATE.hero !== hero || renderGeneration !== STATE.renderGeneration) {
@@ -337,6 +345,7 @@
 
             backdrop.src = nextBackdrop;
             backdrop.alt = item.Name ? item.Name + ' backdrop' : 'Anime backdrop';
+            title.textContent = item.Name || '';
 
             if (nextLogo) {
                 logo.src = nextLogo;
