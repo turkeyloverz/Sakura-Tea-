@@ -30,7 +30,7 @@ html.sakura-tea-runtime.sakura-tea-home #indexPage #homeTab.is-active {
 }
 
 /* Put the wallpaper on Home itself, above Jellyfin's opaque page layers. */
-html.sakura-tea-runtime.sakura-tea-home:not(.sakura-tea-dark) :is(#indexPage, .homePage) {
+html.sakura-tea-runtime.sakura-tea-home:not(.sakura-tea-dark) :is(body, .backgroundContainer, #indexPage, .homePage) {
     background: linear-gradient(rgba(12, 9, 18, .20), rgba(15, 10, 22, .40)),
         var(--sakura-tea-wallpaper) center / cover fixed !important;
 }
@@ -255,9 +255,13 @@ html.sakura-tea-runtime.sakura-tea-header-home :is(.skinHeader, header.MuiAppBar
 html.sakura-tea-runtime.sakura-tea-home #indexPage #homeTab.is-active > .sections {
     position: relative;
     isolation: isolate;
-    background: var(--sakura-tea-home-veil);
-    -webkit-backdrop-filter: blur(1px);
-    backdrop-filter: blur(1px);
+    background: transparent;
+}
+
+/* Paint the entire scrollable shelf area, including content below the page box. */
+html.sakura-tea-runtime.sakura-tea-home:not(.sakura-tea-dark) :is(#indexPage, .homePage) :is(.sections, .homeSectionsContainer) {
+    background: linear-gradient(rgba(12,9,18,.2), rgba(15,10,22,.4)),
+        var(--sakura-tea-wallpaper) center / cover fixed !important;
 }
 
 html.sakura-tea-runtime.sakura-tea-home #indexPage #homeTab.is-active > .sections > * {

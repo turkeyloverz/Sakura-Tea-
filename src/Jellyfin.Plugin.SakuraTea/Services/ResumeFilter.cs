@@ -36,8 +36,7 @@ public sealed class ResumeFilter(ILibraryManager libraryManager) : IAsyncActionF
         var visible = result.Items.Where(dto =>
         {
             var item = libraryManager.GetItemById(dto.Id);
-            return item is not null && !libraryManager.GetCollectionFolders(item)
-                .Any(folder => string.Equals(folder.Name?.Trim(), "Not Safe", StringComparison.OrdinalIgnoreCase));
+            return item is not null && !Helpers.HomeArtwork.IsRestricted(libraryManager, item);
         }).ToArray();
 
         result.TotalRecordCount = count ? visible.Length : 0;

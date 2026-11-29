@@ -159,9 +159,8 @@ jobs:
           body: |
             Sakura Tea ${{ needs.parse.outputs.tag }} for Jellyfin 12.
 
-            - Exclude the Not Safe library from Continue Watching while preserving playback progress.
-            - Fix hidden header keyboard focus and restore title text when a hero logo fails.
-            - Fix frontend tests on Windows.
+            - Brighten hero artwork and extend the Home wallpaper through scrolling shelves.
+            - Blur thumbnails from the Not Safe library on Home.
 
             Requires File Transformation for frontend injection.
           files: dist/${{ steps.package.outputs.zip_name }}

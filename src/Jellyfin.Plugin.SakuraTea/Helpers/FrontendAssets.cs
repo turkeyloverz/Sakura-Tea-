@@ -20,6 +20,7 @@ public static class FrontendAssets
         new("sakura-tea-controls.css", "Theme"),
         new("sakura-tea-details.css", "Theme"),
         new("sakura-tea-details.js", "Build"),
+        new("sakura-tea-thumbnails.js", "Build"),
         new("sakura-tea-appearance.js", "Build"),
         new("sakura-tea-header-core.js", "Build"),
         new("sakura-tea-header-runtime.js", "Build"),

@@ -1,13 +1,13 @@
 {
   "category": "General",
-  "changelog": "Exclude the Not Safe library from Continue Watching while preserving playback progress; fix hidden header keyboard focus, hero logo fallback and Windows frontend tests.",
+  "changelog": "Brighten hero artwork, extend the Home wallpaper through scrolling shelves, and blur Not Safe library thumbnails on Home.",
   "description": "A Sakura-inspired cinematic Jellyfin Web experience.",
   "guid": "3bf6515b-c10a-4307-a3e8-942eaffe900d",
   "name": "Sakura Tea",
   "overview": "Anime-first hero, Sakura visuals, petals and a refined Jellyfin home experience.",
   "owner": "turkeyloverz",
   "targetAbi": "12.0.0.0",
-  "version": "0.1.19.1",
+  "version": "0.1.19.2",
   "status": "Active",
   "autoUpdate": true,
   "assemblies": [
