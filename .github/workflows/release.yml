@@ -145,6 +145,8 @@ jobs:
         run: |
           VERSION="${{ needs.parse.outputs.version }}"
           TAG="${{ needs.parse.outputs.tag }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "$TAG" -m "Sakura Tea $TAG"
           git push origin "$TAG"
 
